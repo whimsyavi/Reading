@@ -8,12 +8,12 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  // Use the saved copy right away, and refresh it in the background when online.
+  // Every release has its own copy, so the files always match. A new release installs in the background;
+  // pulling down at the top, or Open it on the notice, switches to it.
   e.respondWith(caches.open(CACHE).then(async c => {
     const key = req.mode === 'navigate' ? './index.html' : req;
     const hit = await c.match(key, {ignoreSearch: true});
-    const net = fetch(req.mode === 'navigate' ? new Request(req.url, {cache: 'no-cache'}) : new Request(req, {cache: 'no-cache'})).then(r => { if (r && r.ok) c.put(key, r.clone()); return r; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }
-    return (await net) || new Response('Offline', {status: 503});
+    if (hit) return hit;
+    try { const r = await fetch(req); if (r && r.ok) c.put(key, r.clone()); return r; } catch { return new Response('Offline', {status: 503}); }
   }));
 });
