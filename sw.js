@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Your books are never sent anywhere; they live in the app's storage on the phone.
-const CACHE = 'reading-d6d7186069';
+const CACHE = 'reading-51b880b4c8';
 const FILES = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/inter.woff2', './fonts/fraunces.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 // Only this app's own old copies are removed (other apps on the same site keep theirs).

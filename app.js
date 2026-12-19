@@ -1,4 +1,4 @@
-// My Reading Tracker: Home, Library, Book details, Reading progress, Goals,
+// Readsmith (reading tracker): Home, Library, Book details, Reading progress, Goals,
 // plus ideas (highlights and lessons), daily review, Up next, year in review, file backup,
 // Standalone phone version: everything is saved on this device (localStorage, covers in IndexedDB) and works offline.
 {
@@ -254,7 +254,7 @@ function render() {
   const tab = ui.tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<a href="#${k}" ${(tab === k || EXTRA[tab] === k) && !ui.book ? 'aria-current="page"' : ''}>${ic(k)}<span>${l}</span></a>`).join('');
   const v = $('#view');
-  if (!ready) { v.innerHTML = `<div class="band"><div class="wrap"><h1>My Reading Tracker</h1><p class="mute">${esc(loadNote || 'Opening your library…')}</p></div></div>`; return; }
+  if (!ready) { v.innerHTML = `<div class="band"><div class="wrap"><h1>Readsmith</h1><p class="mute">${esc(loadNote || 'Opening your library…')}</p></div></div>`; return; }
   if (ui.book && !byId.has(ui.book)) ui.book = null;
   if (ui.concept && !K.some(k => k.id === ui.concept)) ui.concept = null;
   if (ui.coll && !COL.some(c => c.id === ui.coll)) ui.coll = null;
@@ -315,7 +315,7 @@ function viewHome() {
   const finished = B.filter(b => b.status === 'completed').sort((a, b) => (b.endDate || '').localeCompare(a.endDate || '')).slice(0, 4);
 
   return `<div class="band"><div class="wrap">
-    <p class="mute small" style="margin:0">${esc(hello)}${P.name ? ' · Hi, ' + esc(P.name.split(' ')[0]) : ''}</p><h1>My Reading Tracker</h1>${hero}${nudge && `<div style="color:var(--ink)">${nudge}</div>`}
+    <p class="mute small" style="margin:0">${esc(hello)}${P.name ? ' · Hi, ' + esc(P.name.split(' ')[0]) : ''}</p><h1>Readsmith</h1>${hero}${nudge && `<div style="color:var(--ink)">${nudge}</div>`}
   </div></div>
   <div class="wrap">${noteLine()}${remindersHtml()}
     ${B.length ? `<div class="sec quick" role="group" aria-label="Quick actions">
@@ -1382,7 +1382,7 @@ function backupSheet() {
     onAction: async a => {
       if (a === 'copy') { try { await navigator.clipboard.writeText(backupData()); toast('Backup copied.'); } catch { toast("Copying isn't allowed here. Save a backup file instead."); } }
       if (a === 'file') {
-        try { await dl.save({filename: `reading-tracker-backup-${today()}.json`, data: backupData()}); toast('Backup file saved.'); }
+        try { await dl.save({filename: `readsmith-backup-${today()}.json`, data: backupData()}); toast('Backup file saved.'); }
         catch (e) { const c = e && e.code; toast(c === 'declined' ? 'Backup file not saved.' : c === 'rate_limited' ? 'Please wait a moment, then try again.' : c === 'host_unavailable' ? "This app can't save files. Open the page in a browser, or copy the backup instead." : "The file couldn't be saved here. Copy the backup instead."); }
       }
     }});
@@ -1599,7 +1599,7 @@ function booksCsv() {
   return '\ufeff' + [[...cols.map(c => c[1]), 'Minutes read'], ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
 }
 function notesText() {
-  const out = ['My Reading Tracker notes', 'Exported ' + fmtD(today()), ''];
+  const out = ['Readsmith notes', 'Exported ' + fmtD(today()), ''];
   for (const b of B.slice().sort((a, c) => (a.title || '').localeCompare(c.title || ''))) {
     const ii = ideasOf(b.id), jj = J.filter(j => j.bookId === b.id), cc = CH.filter(c => c.bookId === b.id), sm = SUM.get(b.id);
     if (!ii.length && !jj.length && !cc.length && !sm && !b.review) continue;
@@ -1623,14 +1623,14 @@ function exportSheet() {
   sheet(`<h2>Export</h2><p class="small mute" style="margin:0">Files you can open in other apps. For a full copy you can restore later, use Back up instead.</p>
     <button class="btn full" type="button" data-sheet="csv" style="margin-top:14px">Books spreadsheet (CSV)</button>
     <button class="btn ghost full" type="button" data-sheet="notes" style="margin-top:10px">Notes, highlights and journal (text)</button>`, () => {}, {ok: 'Done', focus: false,
-    onAction: a => { if (a === 'csv') saveFile(`my-books-${today()}.csv`, booksCsv(), 'Spreadsheet'); if (a === 'notes') saveFile(`my-reading-notes-${today()}.txt`, notesText(), 'Notes file'); }});
+    onAction: a => { if (a === 'csv') saveFile(`readsmith-books-${today()}.csv`, booksCsv(), 'Spreadsheet'); if (a === 'notes') saveFile(`readsmith-notes-${today()}.txt`, notesText(), 'Notes file'); }});
 }
 function icsReminder() {
   const [h, m] = String(P.notify.time || '20:00').split(':').map(Number), d = new Date(); d.setDate(d.getDate() + (d.getHours() * 60 + d.getMinutes() >= h * 60 + m ? 1 : 0));
   const dt = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h || 0)}${pad(m || 0)}00`, now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const goal = [G.dailyPages ? plural(int(G.dailyPages), 'page') : '', G.dailyMinutes ? G.dailyMinutes + ' minutes' : ''].filter(Boolean).join(' or ');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//My Reading Tracker//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:reading-reminder-' + Date.now() + '@my-reading-tracker', 'DTSTAMP:' + now, 'DTSTART:' + dt, 'DURATION:PT15M', 'RRULE:FREQ=DAILY', 'SUMMARY:Time to read', 'DESCRIPTION:' + (goal ? 'Daily target: ' + goal + '. ' : '') + 'Open My Reading Tracker to log it.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Time to read', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  saveFile('reading-reminder.ics', ics, 'Calendar reminder');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Readsmith//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:reading-reminder-' + Date.now() + '@readsmith', 'DTSTAMP:' + now, 'DTSTART:' + dt, 'DURATION:PT15M', 'RRULE:FREQ=DAILY', 'SUMMARY:Time to read', 'DESCRIPTION:' + (goal ? 'Daily target: ' + goal + '. ' : '') + 'Open Readsmith to log it.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Time to read', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  saveFile('readsmith-reminder.ics', ics, 'Calendar reminder');
 }
 function wipeSheet() {
   const n = docs.size;

@@ -1,7 +1,7 @@
 {
-  "name": "My Reading Tracker",
-  "short_name": "My Reading",
-  "description": "A private reading log that works offline. Your books stay on your phone.",
+  "name": "Readsmith",
+  "short_name": "Readsmith",
+  "description": "Readsmith: a private reading log that works offline. Your books stay on your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-# My Reading Tracker
+# Readsmith
 
 A phone reading log that works offline: books, reading sessions and timer, highlights, journal, chapter notes, a knowledge base, goals, statistics and a wishlist. Open the page in Safari on iPhone, tap Share, then Add to Home Screen.
 
