@@ -828,7 +828,7 @@ function viewSettings() {
     </div>
     <div class="sec"><h2>Reminders</h2>
       <p class="small mute" style="margin:6px 0 4px">These show at the top of Home when you open the page. A web page can't send phone notifications while it's closed, so for a nudge at a set time, add the daily reminder to your phone's calendar below.</p>
-      <label class="fld dfld${N.time ? '' : ' empty'}"><span>Daily reminder time</span>${dateBox(`<input data-notify="time" type="time" value="${esc(N.time)}">`, N.time, 'Select a time')}</label>
+      <label class="fld dfld${N.time ? '' : ' noval'}"><span>Daily reminder time</span>${dateBox(`<input data-notify="time" type="time" value="${esc(N.time)}">`, N.time, 'Select a time')}</label>
       ${tog('daily', 'Daily reading reminder', 'After ' + fmtTime(N.time) + ', if you haven\'t met your daily target')}
       ${tog('streak', 'Streak reminder', 'When your streak ends today unless you read')}
       ${tog('goal', 'Goal reminder', 'When you fall behind pace on your yearly goal')}
@@ -1101,7 +1101,7 @@ const fld = (label, name, val = '', type = 'text', attrs = '') => {
   const ph = (attrs.match(/placeholder="([^"]*)"/) || [])[1] || phFor(label, name, type);
   const input = `<input name="${name}" type="${type}" value="${esc(val)}" ${/placeholder=/.test(attrs) ? attrs : attrs + ` placeholder="${esc(ph)}"`}>`;
   const dt = type === 'date' || type === 'time';
-  return `<label class="fld${dt ? ' dfld' + (val ? '' : ' empty') : ''}"><span>${label}</span>${dt ? dateBox(input, val, ph) : input}</label>`;
+  return `<label class="fld${dt ? ' dfld' + (val ? '' : ' noval') : ''}"><span>${label}</span>${dt ? dateBox(input, val, ph) : input}</label>`;
 };
 const area = (label, name, val = '', attrs = '') => `<label class="fld"><span>${label}</span><textarea name="${name}" ${/placeholder=/.test(attrs) ? attrs : attrs + ` placeholder="${esc(name === 'description' ? 'What the book is about' : 'Write here')}"`}>${esc(val)}</textarea></label>`;
 const sel = (label, name, opts, val) => `<label class="fld"><span>${label}</span><select name="${name}">${opts.some(([v]) => v === val) ? '' : `<option value="" selected disabled>Choose ${esc(String(label).toLowerCase())}</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
@@ -1778,7 +1778,7 @@ document.addEventListener('click', e => {
   if (nav && nav.getAttribute('href') === location.hash && (ui.book || ui.concept || ui.coll)) { e.preventDefault(); ui.book = ui.concept = ui.coll = null; closeSheet(); render(); scrollTo(0, 0); return; }
   const tip = e.target.closest('[data-tip]'); if (tip && !tip.closest('#sheetRoot')) toast(tip.dataset.tip);
 });
-const syncEmpty = t => { const w = t && t.closest && t.closest('.dfld'); if (w) w.classList.toggle('empty', !t.value); };
+const syncEmpty = t => { const w = t && t.closest && t.closest('.dfld'); if (w) w.classList.toggle('noval', !t.value); };
 document.addEventListener('change', e => syncEmpty(e.target));
 document.addEventListener('input', e => {
   syncEmpty(e.target);
