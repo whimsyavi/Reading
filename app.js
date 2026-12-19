@@ -102,6 +102,7 @@ function rebuild() {
   K.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
   COL.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
   if (P.theme !== pref.theme) { pref.theme = P.theme; savePref(); }
+  { const canon = new Map(); for (const g of [...GENRES, ...(Array.isArray(P.genreList) ? P.genreList : [])]) { const t = tidyGenre(g); if (t && !canon.has(gkey(t))) canon.set(gkey(t), t); } for (const b of B) if (b.genre) { const k = gkey(b.genre); if (!canon.has(k)) canon.set(k, tidyGenre(b.genre)); b.genre = canon.get(k); } }
 }
 const chNum = c => { const m = String(c.chapter || '').match(/\d+/); return m ? +m[0] : 9999; };
 const listOf = s => String(s || '').split(',').map(t => t.trim()).filter(Boolean);
@@ -827,7 +828,7 @@ function viewSettings() {
     </div>
     <div class="sec"><h2>Reminders</h2>
       <p class="small mute" style="margin:6px 0 4px">These show at the top of Home when you open the page. A web page can't send phone notifications while it's closed, so for a nudge at a set time, add the daily reminder to your phone's calendar below.</p>
-      <label class="fld"><span>Daily reminder time</span><input data-notify="time" type="time" value="${esc(N.time)}"></label>
+      <label class="fld"><span>Daily reminder time</span>${dateBox(`<input data-notify="time" type="time" value="${esc(N.time)}">`, N.time, 'Select a time')}</label>
       ${tog('daily', 'Daily reading reminder', 'After ' + fmtTime(N.time) + ', if you haven\'t met your daily target')}
       ${tog('streak', 'Streak reminder', 'When your streak ends today unless you read')}
       ${tog('goal', 'Goal reminder', 'When you fall behind pace on your yearly goal')}
@@ -1090,9 +1091,19 @@ function sheet(html, onSubmit, opts = {}) {
   if (first && opts.focus !== false) setTimeout(() => first.focus({preventScroll: true}), 60);
 }
 function closeSheet() { sheetClose && sheetClose(); }
-const fld = (label, name, val = '', type = 'text', attrs = '') => `<label class="fld"><span>${label}</span><input name="${name}" type="${type}" value="${esc(val)}" ${attrs}></label>`;
-const area = (label, name, val = '', attrs = '') => `<label class="fld"><span>${label}</span><textarea name="${name}" ${attrs}>${esc(val)}</textarea></label>`;
-const sel = (label, name, opts, val) => `<label class="fld"><span>${label}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const PH = {title: 'Book title', author: "Author's name", pages: 'e.g. 320', currentPage: 'e.g. 45', page: 'e.g. 120', startPage: 'e.g. 1', endPage: 'e.g. 30', minutes: 'e.g. 25',
+  price: 'e.g. 499', year: 'e.g. 2024', publisher: 'Publisher name', isbn: '10 or 13 digits', language: 'e.g. English', category: 'e.g. Personal development',
+  recommendedBy: 'Who suggested it', name: 'Your name', chapter: 'e.g. Chapter 3', tag: 'e.g. habits, focus', tags: 'e.g. habits, focus', target: 'e.g. 12',
+  monthly: 'e.g. 2', weeklyPages: 'e.g. 150', dailyPages: 'e.g. 20', dailyMinutes: 'e.g. 30', annual: 'e.g. 24', genres: 'e.g. Business, Psychology'};
+const phFor = (label, name, type) => type === 'date' ? 'Select a date' : type === 'time' ? 'Select a time' : PH[name] || (type === 'number' ? 'e.g. 10' : 'Type ' + String(label).replace(/\s*\(optional\)/i, '').toLowerCase());
+const dateBox = (input, val, ph) => `<span class="dwrap${val ? '' : ' empty'}">${input}<span class="ph" aria-hidden="true">${esc(ph)}</span></span>`;
+const fld = (label, name, val = '', type = 'text', attrs = '') => {
+  const ph = (attrs.match(/placeholder="([^"]*)"/) || [])[1] || phFor(label, name, type);
+  const input = `<input name="${name}" type="${type}" value="${esc(val)}" ${/placeholder=/.test(attrs) ? attrs : attrs + ` placeholder="${esc(ph)}"`}>`;
+  return `<label class="fld"><span>${label}</span>${type === 'date' || type === 'time' ? dateBox(input, val, ph) : input}</label>`;
+};
+const area = (label, name, val = '', attrs = '') => `<label class="fld"><span>${label}</span><textarea name="${name}" ${/placeholder=/.test(attrs) ? attrs : attrs + ` placeholder="${esc(name === 'description' ? 'What the book is about' : 'Write here')}"`}>${esc(val)}</textarea></label>`;
+const sel = (label, name, opts, val) => `<label class="fld"><span>${label}</span><select name="${name}">${opts.some(([v]) => v === val) ? '' : `<option value="" selected disabled>Choose ${esc(String(label).toLowerCase())}</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 const confirmSheet = (title, text, ok, fn) => sheet(`<h2>${title}</h2><p>${text}</p>`, () => { fn(); }, {ok, focus: false});
 const opts = key => [...new Set(B.map(b => b[key]).filter(Boolean))].sort();
 
@@ -1129,7 +1140,7 @@ function bookForm(id, o = {}) {
     <div class="fld"><span>Format</span><div class="segf">${FORMATS.map(f => `<label><input type="radio" name="format" value="${f}" ${f === (b.format || 'Physical') ? 'checked' : ''}><span>${f}</span></label>`).join('')}</div></div>
     <div class="two">${fld('Total pages', 'pages', b.pages || '', 'number', 'inputmode="numeric" min="0"')}${fld('Current page', 'currentPage', b.currentPage || '', 'number', 'inputmode="numeric" min="0"')}</div>
     <div class="two">${fld('Started', 'startDate', b.startDate || '', 'date')}${fld('Completed', 'endDate', b.endDate || '', 'date')}</div>`}
-    ${fld('Genre', 'genre', b.genre, 'text', 'list="dlGenre" autocomplete="off"')}
+    ${genreField(b.genre)}
     <details class="more"><summary>More details</summary>
       ${fld('Category', 'category', b.category, 'text', 'list="dlCat" autocomplete="off"')}
       <div class="two">${fld('Language', 'language', b.language, 'text', 'list="dlLang" autocomplete="off"')}${fld('Publication year', 'year', b.year, 'number', 'inputmode="numeric"')}</div>
@@ -1140,7 +1151,6 @@ function bookForm(id, o = {}) {
       ${area('Description', 'description', b.description)}
     </details>
     <datalist id="dlAuthor">${opts('author').map(v => `<option value="${esc(v)}">`).join('')}</datalist>
-    <datalist id="dlGenre">${[...new Set([...opts('genre'), 'Fiction', 'Non-fiction', 'Biography', 'Business', 'Self-help', 'History', 'Science', 'Fantasy', 'Mystery', 'Philosophy'])].map(v => `<option value="${esc(v)}">`).join('')}</datalist>
     <datalist id="dlCat">${opts('category').map(v => `<option value="${esc(v)}">`).join('')}</datalist>
     <datalist id="dlLang">${[...new Set([...opts('language'), 'English'])].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
   sheet(html, async fd => {
@@ -1148,6 +1158,8 @@ function bookForm(id, o = {}) {
     const pg = int(fd.pages); let cp = wish ? 0 : int(fd.currentPage);
     if (fd.pages !== '' && num(fd.pages) < 0) return 'Total pages cannot be negative.';
     if (pg && cp > pg) return `Current page can't be more than the book's ${pg} pages.`;
+    if (fd.genreSel === '__new' && !(fd.genreNew || '').trim()) return 'Type the new genre, or choose one from the list.';
+    const genre = genreFrom(fd);
     const st = wish ? 'want' : fd.status || 'want';
     let start = wish ? '' : fd.startDate || '', end = wish ? '' : fd.endDate || '';
     if (st === 'completed') { end = end || today(); if (pg) cp = pg; }
@@ -1161,7 +1173,7 @@ function bookForm(id, o = {}) {
     } else if (!coverId && b.coverId && assets) assets.delete(b.coverId).catch(() => {});
     const t = s => (s || '').trim();
     const data = {...strip(b), kind: 'book', title, author: t(fd.author), status: st, format: fd.format || 'Physical', pages: pg, currentPage: cp,
-      startDate: start, endDate: st === 'completed' || end ? end : '', genre: t(fd.genre), category: t(fd.category), language: t(fd.language),
+      startDate: start, endDate: st === 'completed' || end ? end : '', genre, category: t(fd.category), language: t(fd.language),
       year: t(fd.year), publisher: t(fd.publisher), isbn: t(fd.isbn), purchaseDate: wish ? b.purchaseDate || '' : fd.purchaseDate || '', price: t(fd.price),
       description: t(fd.description), coverId, addedAt: b.addedAt || Date.now(), updatedAt: Date.now(), rating: int(b.rating), review: b.review || ''};
     if ('recommendedBy' in fd) data.recommendedBy = t(fd.recommendedBy);
@@ -1286,20 +1298,22 @@ function reviewSheet(id) {
 
 function filterSheet() {
   sheet(`<h2>Filter books</h2>
-    ${sel('Genre', 'genre', [['', 'Any genre'], ...opts('genre').map(v => [v, v])], ui.genre)}
+    ${sel('Genre', 'genre', [['', 'Any genre'], ...[...new Map(opts('genre').map(v => [gkey(v), sameGenre(v)])).values()].sort().map(v => [v, v])], ui.genre)}
     ${sel('Author', 'author', [['', 'Any author'], ...opts('author').map(v => [v, v])], ui.author)}
     ${sel('Format', 'format', [['', 'Any format'], ...FORMATS.map(v => [v, v])], ui.format)}`, fd => { ui.genre = fd.genre; ui.author = fd.author; ui.format = fd.format; render(); },
   {ok: 'Show books', focus: false, extra: `<button class="btn ghost" type="button" data-sheet="clear">Clear</button>`, onAction: a => { if (a === 'clear') { ui.genre = ui.author = ui.format = ''; closeSheet(); render(); } }});
 }
 
 function goalsSheet() {
-  const y = year();
+  const y = year(), ny = String(+y + 1);
   sheet(`<h2>Edit goals</h2><p class="mute small" style="margin:0">Leave a box empty to switch that goal off.</p>
-    ${fld(`Books to finish in ${y}`, 'annual', annualTarget(y) || '', 'number', 'inputmode="numeric" min="0"')}
+    <div class="two">${fld(`Books to finish in ${y}`, 'annual', annualTarget(y) || '', 'number', 'inputmode="numeric" min="0"')}${fld(`Books to finish in ${ny}`, 'annualNext', annualTarget(ny) || '', 'number', 'inputmode="numeric" min="0"')}</div>
     <div class="two">${fld('Books a month', 'monthly', G.monthly || '', 'number', 'inputmode="numeric" min="0"')}${fld('Pages a week', 'weeklyPages', G.weeklyPages || '', 'number', 'inputmode="numeric" min="0"')}</div>
     <div class="two">${fld('Pages a day', 'dailyPages', G.dailyPages || '', 'number', 'inputmode="numeric" min="0"')}${fld('Minutes a day', 'dailyMinutes', G.dailyMinutes || '', 'number', 'inputmode="numeric" min="0"')}</div>`, fd => {
     const g = {...G, kind: 'goals', annual: {...G.annual, [y]: int(fd.annual)}, monthly: int(fd.monthly), weeklyPages: int(fd.weeklyPages), dailyPages: int(fd.dailyPages), dailyMinutes: int(fd.dailyMinutes)};
+    g.annual[ny] = int(fd.annualNext);
     if (!g.annual[y]) delete g.annual[y];
+    if (!g.annual[ny]) delete g.annual[ny];
     put('goals', g);
   });
 }
@@ -1628,6 +1642,37 @@ function wipeSheet() {
   });
 }
 
+// ---------- genres ----------
+const GENRES = ['Fiction', 'Non-fiction', 'Literary fiction', 'Classics', 'Mystery', 'Thriller', 'Crime', 'True crime', 'Romance', 'Fantasy', 'Science fiction', 'Horror',
+  'Historical fiction', 'Young adult', "Children's", 'Graphic novel', 'Poetry', 'Short stories', 'Drama', 'Humour', 'Mythology', 'Biography', 'Autobiography', 'Memoir',
+  'History', 'Politics', 'Science', 'Technology', 'Business', 'Economics', 'Finance', 'Investing', 'Leadership', 'Marketing', 'Self-help', 'Personal development',
+  'Productivity', 'Psychology', 'Philosophy', 'Spirituality', 'Religion', 'Health and fitness', 'Cooking', 'Travel', 'Art and design', 'Education', 'Parenting', 'Sports', 'Essays'];
+const gkey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const tidyGenre = s => { const t = String(s || '').trim().replace(/\s+/g, ' ').slice(0, 60); return t ? t[0].toUpperCase() + t.slice(1) : ''; };
+function genreList() {
+  const seen = new Map();
+  for (const g of [...GENRES, ...(Array.isArray(P.genreList) ? P.genreList : []), ...B.map(b => b.genre), ...listOf(P.genres)]) { const t = tidyGenre(g); if (t && !seen.has(gkey(t))) seen.set(gkey(t), t); }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+const sameGenre = g => genreList().find(x => gkey(x) === gkey(g)) || tidyGenre(g);
+function genreField(val) {
+  const list = genreList(), cur = val ? sameGenre(val) : '';
+  return `<label class="fld"><span>Genre</span><select name="genreSel" data-genre-sel>
+    <option value="" ${cur ? '' : 'selected'}>Choose a genre</option>${list.map(g => `<option value="${esc(g)}" ${g === cur ? 'selected' : ''}>${esc(g)}</option>`).join('')}<option value="__new">+ Type a new genre</option></select></label>
+    <label class="fld" data-genre-new hidden><span>New genre</span><input name="genreNew" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Indian history"></label>`;
+}
+function genreFrom(fd) {
+  if (fd.genreSel !== '__new') return fd.genreSel || '';
+  const g = sameGenre(fd.genreNew);
+  if (g && !genreList().some(x => gkey(x) === gkey(g))) saveProfile({genreList: [...(Array.isArray(P.genreList) ? P.genreList : []), g].slice(-200)});
+  return g;
+}
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('[data-genre-sel]'); if (!s) return;
+  const box = s.form && s.form.querySelector('[data-genre-new]'); if (!box) return;
+  box.hidden = s.value !== '__new'; if (!box.hidden) box.querySelector('input').focus();
+});
+
 // ---------- toast ----------
 let toastT;
 function toast(msg, actLabel, fn) {
@@ -1732,7 +1777,10 @@ document.addEventListener('click', e => {
   if (nav && nav.getAttribute('href') === location.hash && (ui.book || ui.concept || ui.coll)) { e.preventDefault(); ui.book = ui.concept = ui.coll = null; closeSheet(); render(); scrollTo(0, 0); return; }
   const tip = e.target.closest('[data-tip]'); if (tip && !tip.closest('#sheetRoot')) toast(tip.dataset.tip);
 });
+const syncEmpty = t => { const w = t && t.closest && t.closest('.dwrap'); if (w) w.classList.toggle('empty', !t.value); };
+document.addEventListener('change', e => syncEmpty(e.target));
 document.addEventListener('input', e => {
+  syncEmpty(e.target);
   if (e.target.id === 'q') { ui.q = e.target.value; const r = $('#libRes'); if (r) r.innerHTML = libResults(); }
   if (e.target.id === 'nq') { ui.nq = e.target.value; const r = $('#noteRes'); if (r) r.innerHTML = noteResults(); }
   if (e.target.id === 'wq') { ui.wq = e.target.value; const r = $('#wishRes'); if (r) r.innerHTML = wishResults(); }
@@ -1787,6 +1835,26 @@ render();
   local = true; loadNote = '';
   docs = new Map(Object.entries(lsLoad())); ready = true; rebuild(); render();
 })();
+{
+  const ptr = $('#ptr'), NEED = 80; let y0 = null, dy = 0, busy = false;
+  const blocked = () => !!document.querySelector('#sheetRoot .scrim');
+  const show = (d, spin) => { const t = Math.min(d, 110); ptr.style.opacity = Math.min(1, d / NEED); ptr.style.transform = `translateY(${t * 0.6 - 20}px) rotate(${spin ? 0 : d * 3}deg)`; };
+  addEventListener('touchstart', e => { if (busy || e.touches.length !== 1 || scrollY > 0 || blocked()) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, {passive: true});
+  addEventListener('touchmove', e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy <= 0 || scrollY > 0) { ptr.style.opacity = 0; return; } show(dy); }, {passive: true});
+  addEventListener('touchend', async () => {
+    if (y0 === null) return; y0 = null;
+    if (dy < NEED) { ptr.style.opacity = 0; ptr.style.transform = ''; return; }
+    busy = true; ptr.classList.add('spin'); show(NEED, true);
+    try {
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg && navigator.onLine) {
+        const changed = new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, {once: true}));
+        await Promise.race([reg.update().then(() => reg.installing || reg.waiting ? changed : null), new Promise(r => setTimeout(r, 4000))]);
+      }
+    } catch {}
+    location.reload();
+  });
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').then(reg => {
     reg.addEventListener('updatefound', () => {

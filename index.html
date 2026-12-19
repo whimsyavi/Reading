@@ -26,7 +26,7 @@
 --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;padding-bottom:calc(84px + var(--bot))}
 h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0}
 h1{font-size:32px}h2{font-size:22px}h3{font-size:18px}
@@ -147,9 +147,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .mile .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none;font-weight:700;font-size:13px}
 .mile.done .dot{background:var(--coral);color:#fff}
 /* nav */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--bot)}
+body{min-height:100vh;min-height:100dvh;touch-action:pan-y pinch-zoom}
+main{max-width:100vw;overflow-x:clip}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;width:100%;height:calc(57px + var(--bot));transform:translateZ(0);-webkit-transform:translateZ(0);z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--bot)}
 nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 4px}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:12px;font-weight:600;color:var(--mute);text-decoration:none;min-height:56px}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:12px;white-space:nowrap;overflow:hidden;font-weight:600;color:var(--mute);text-decoration:none;min-height:56px}
 nav.tabs a[aria-current=page]{color:var(--coral)}
 .timerbar{position:fixed;left:8px;right:8px;bottom:calc(66px + var(--bot));z-index:21;max-width:744px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
 .timerbar .grow{flex:1;overflow:hidden}
@@ -169,6 +171,23 @@ body.timing .fab{bottom:calc(144px + var(--bot))}
 .fld>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
 .fld input,.fld select,.fld textarea{width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
 .fld textarea{min-height:96px;resize:vertical}
+.fld input,.fld select{display:block;max-width:100%;min-width:0}
+.fld input[type=date],.fld input[type=time],.dwrap input{-webkit-appearance:none;appearance:none;text-align:left}
+.fld input::-webkit-date-and-time-value{text-align:left;margin:0}
+.fld input::placeholder,.fld textarea::placeholder{color:var(--mute);opacity:.8}
+.fld select:invalid,.fld select option[value=""]{color:var(--mute)}
+.dwrap{position:relative;display:block}
+.dwrap .ph{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute);opacity:.8;pointer-events:none;display:none;font-size:16px}
+.dwrap.empty .ph{display:block}
+.dwrap.empty input{color:transparent}
+.dwrap.empty input:focus{color:inherit}
+.dwrap.empty input:focus+.ph{display:none}
+.two>*{min-width:0}
+@media (max-width:360px){.two{grid-template-columns:minmax(0,1fr)}}
+.ptr{position:fixed;left:50%;top:calc(6px + var(--top));z-index:30;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--card);color:var(--ink);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}
+.ptr svg{width:22px;height:22px}
+.ptr.spin svg{animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .err{color:var(--coral);font-size:14px;font-weight:600;margin-top:10px;min-height:0}
 .sheet .foot{display:flex;gap:10px;margin-top:20px}
@@ -277,6 +296,7 @@ a.tile:focus-visible{outline:3px solid var(--coral)}
 <nav class="tabs" aria-label="Main"><div class="wrap" id="tabs"></div></nav>
 <div id="sheetRoot"></div>
 <div id="toastRoot"></div>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></div>
 <script src="app.js"></script>
 </body>
 </html>
