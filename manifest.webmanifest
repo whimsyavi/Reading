@@ -1,0 +1,14 @@
+{
+  "name": "My Reading Tracker",
+  "short_name": "My Reading",
+  "description": "A private reading log that works offline. Your books stay on your phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#4b1f74",
+  "theme_color": "#4b1f74",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
